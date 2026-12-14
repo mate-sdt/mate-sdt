@@ -44,7 +44,11 @@ Different AI coding assistants provide distinct primitives for spawning isolated
 *   **Mechanism:** The `Agent` tool (`subagent_type`, isolated task prompts).
 *   **Isolation:** The sub-agent executes in a child process sandbox. Output is captured, compressed, and returned as a single tool response without polluting the parent transcript.
 
-### C. Cursor (Agent Mode & Composer) / Windsurf (Cascade)
+### C. OpenCode (opencode.ai)
+*   **Mechanism:** The `subagent` tool (or `/commands` whose Markdown frontmatter sets `subagent: true`).
+*   **Isolation:** Runs a background child session; the parent stays available with its own agent/model, and the child's result or failure is returned to the parent when it finishes.
+
+### D. Cursor (Agent Mode & Composer) / Windsurf (Cascade)
 *   **Mechanism:** Asynchronous terminal runners, background tasks, and dedicated composer sub-threads (`@file` and rule-scoped).
 
 ---

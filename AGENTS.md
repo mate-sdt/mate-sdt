@@ -34,7 +34,7 @@
 ## 2. Non-Negotiable Framework Development Invariants
 
 1. **Zero Runtime Dependencies:** `bin/` and `src/cli/` MUST use **strictly native Node.js (`>= 18`) built-ins** (`node:fs`, `node:path`, `node:child_process`, `node:readline`, `node:os`). Never add production dependencies to `package.json`.
-2. **Multi-IDE Synchronization Rule:** Any change to skills, consumer rules, or templates in `src/cli/installer.js` MUST stay synchronized across all targets (`Antigravity`, `Claude Code`, `Cursor`, `Windsurf`, `GitHub Copilot`, and Universal `AGENTS.md`).
+2. **Multi-IDE Synchronization Rule:** Any change to skills, consumer rules, or templates in `src/cli/installer.js` MUST stay synchronized across all targets (`Antigravity`, `Claude Code`, `Cursor`, `Windsurf`, `GitHub Copilot`, `OpenCode`, and Universal `AGENTS.md`).
 3. **LF Line Endings:** `bin/mate-sdt.js` and all CLI scripts must strictly use **LF** line endings.
 4. **Safety Guardrails:** Block destructive commands (`rm -rf`, `git push --force`, `git reset --hard`, `DROP TABLE`) via `src/cli/gc.js`.
 5. **Consumer Separation:** Never confuse this repository with a consumer testing project. Consumer rules (POM, 6-layer architecture, 4-quadrant test cases, `.mate/exec-plans/active/`) are generated into consumer repositories via `installer.js` and tested via `tests/cli.test.js`.

@@ -46,6 +46,7 @@ const {
   resolveContainerRuntime,
   saveContainerConfig,
 } = require('../src/cli/installer');
+const { writeOpenCodeCommand } = require('../src/cli/ide-formats');
 
 const CLI_BIN = path.resolve(__dirname, '..', 'bin', 'mate-sdt.js');
 
@@ -852,6 +853,8 @@ describe('M.A.T.E. Stack-Trace Entry Point & Spec-Guarded Self-Healing', () => {
     assert.equal(normalizeIdeName('universal'), 'codex');
     assert.equal(normalizeIdeName('agents'), 'codex');
 
+    assert.equal(normalizeIdeName('opencode'), 'opencode');
+
     // 2. Integration test: installMate with aliased IDE names
     const tmpDir = createTempDir();
     try {
@@ -963,6 +966,247 @@ describe('M.A.T.E. Stack-Trace Entry Point & Spec-Guarded Self-Healing', () => {
       assert.equal(g2Unblocked.passed, true);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('16. OpenCode support: default install target, native .opencode skills/commands, detection, and AI Quality Pack', () => {
+    const ocDir = createTempDir();
+    const defaultDir = createTempDir();
+    const aiDir = createTempDir();
+    const defaultAiDir = createTempDir();
+    const cliDir = createTempDir();
+    const cmdOnlyDir = createTempDir();
+    const allDir = createTempDir();
+    const allAiDir = createTempDir();
+    const multiDir = createTempDir();
+    const cliAiDir = createTempDir();
+    const cliDefaultDir = createTempDir();
+    try {
+      // 1. Canonical alias
+      assert.equal(normalizeIdeName('opencode'), 'opencode');
+
+      // 2. OpenCode-only install writes native .opencode artifacts
+      installMate({
+        targetDir: ocDir,
+        mode: 'skills-only',
+        ides: ['opencode'],
+        includeStarterFiles: false,
+      });
+
+      assert.ok(fs.existsSync(path.join(ocDir, 'AGENTS.md')));
+      for (const skill of SKILL_NAMES) {
+        const skillMd = path.join(ocDir, '.opencode', 'skills', skill, 'SKILL.md');
+        assert.ok(fs.existsSync(skillMd), `Expected OpenCode skill ${skill}`);
+        const raw = fs.readFileSync(skillMd, 'utf8');
+        assert.ok(raw.includes('name:'), `Expected ${skill} to keep name frontmatter`);
+        assert.ok(raw.includes('description:'), `Expected ${skill} to keep description frontmatter`);
+        assert.ok(fs.existsSync(path.join(ocDir, '.opencode', 'commands', `${skill}.md`)));
+      }
+      for (const wf of WORKFLOW_NAMES) {
+        assert.ok(fs.existsSync(path.join(ocDir, '.opencode', 'skills', wf, 'SKILL.md')));
+        assert.ok(fs.existsSync(path.join(ocDir, '.opencode', 'commands', `${wf}.md`)));
+      }
+
+      const coreCommand = fs.readFileSync(
+        path.join(ocDir, '.opencode', 'commands', 'mate-core.md'),
+        'utf8'
+      );
+      // Command frontmatter is rewritten as a YAML block scalar so descriptions
+      // containing 'USE WHEN:' / 'SYNERGY:' cannot break parsing.
+      const header = coreCommand.split('\n').slice(0, 4);
+      assert.equal(header[0], '---');
+      assert.equal(header[1], 'description: >-');
+      assert.match(header[2], /^ {2}\S/, 'description must be indented under the block scalar');
+      assert.equal(header[3], '---');
+      assert.ok(!coreCommand.includes('\nname: mate-core'));
+
+      // OpenCode-only install must not scaffold any other IDE target
+      assert.equal(fs.existsSync(path.join(ocDir, '.agents')), false);
+      assert.equal(fs.existsSync(path.join(ocDir, '.claude')), false);
+      assert.equal(fs.existsSync(path.join(ocDir, '.cursor')), false);
+      assert.equal(fs.existsSync(path.join(ocDir, '.windsurf')), false);
+      assert.equal(fs.existsSync(path.join(ocDir, '.github', 'prompts')), false);
+
+      // 3. Status and detection report OpenCode
+      assert.equal(checkStatus(ocDir).hasOpenCodeSkills, true);
+      const detected = detectExistingMate(ocDir);
+      assert.ok(detected.detectedIdes.includes('opencode'));
+      assert.equal(
+        detected.installedSkillsCount,
+        SKILL_NAMES.length + WORKFLOW_NAMES.length,
+        'skill count must include the 7 workflow skills under .opencode/skills'
+      );
+
+      // 3b. Commands-only layout (no .opencode/skills) is still detected
+      fs.mkdirSync(path.join(cmdOnlyDir, '.opencode', 'commands'), { recursive: true });
+      fs.writeFileSync(path.join(cmdOnlyDir, '.opencode', 'commands', 'mate-core.md'), '# mate-core\n');
+      assert.equal(checkStatus(cmdOnlyDir).hasOpenCodeSkills, true);
+      assert.ok(detectExistingMate(cmdOnlyDir).detectedIdes.includes('opencode'));
+
+      // 3c. 'status' surfaces the OpenCode row as PRESENT
+      const statusRes = spawnSync(process.execPath, [CLI_BIN, 'status', ocDir], {
+        encoding: 'utf8',
+      });
+      const plainStatus = (statusRes.stdout || '').replace(/\u001b\[[0-9;]*m/g, '');
+      assert.match(plainStatus, /OpenCode Skills\/Commands \(\.opencode\/\):\s+✔ PRESENT/);
+
+      // 4. installMate() keeps its built-in defaults; the CLI fallback is what
+      // includes OpenCode (Codex parity)
+      installMate({
+        targetDir: defaultDir,
+        mode: 'skills-only',
+        includeStarterFiles: false,
+      });
+      assert.equal(fs.existsSync(path.join(defaultDir, '.opencode')), false);
+      assert.ok(fs.existsSync(path.join(defaultDir, '.agents', 'skills', 'mate-core', 'SKILL.md')));
+
+      // 4b. A pristine directory falls back to every default target, OpenCode included
+      const fallbackProbe = path.join(cmdOnlyDir, 'pristine');
+      const fallbackDetected = detectExistingMate(fallbackProbe);
+      assert.equal(fallbackDetected.isInstalled, false);
+      assert.deepEqual(fallbackDetected.detectedIdes, [
+        'antigravity',
+        'claude',
+        'cursor',
+        'windsurf',
+        'copilot',
+        'codex',
+        'opencode',
+      ]);
+
+      // 5. AI Quality Pack honors explicit OpenCode selection
+      setupAiQualityPack(aiDir, { ides: ['opencode'] });
+      assert.ok(fs.existsSync(path.join(aiDir, '.opencode', 'skills', 'mate-ai-evals', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(aiDir, '.opencode', 'commands', 'mate-ai-dataset.md')));
+      assert.ok(fs.existsSync(path.join(aiDir, '.opencode', 'commands', 'mate-flow-ai-agent.md')));
+      assert.equal(fs.existsSync(path.join(aiDir, '.claude')), false);
+      // hasAiPack must be satisfied by the .opencode location alone
+      assert.equal(detectExistingMate(aiDir).hasAiPack, true);
+
+      // 5b. 'all' fans out to OpenCode for both the base install and the AI pack
+      installMate({
+        targetDir: allDir,
+        mode: 'skills-only',
+        ides: ['all'],
+        includeStarterFiles: false,
+      });
+      assert.ok(fs.existsSync(path.join(allDir, '.opencode', 'skills', 'mate-core', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(allDir, '.agents', 'skills', 'mate-core', 'SKILL.md')));
+      setupAiQualityPack(allAiDir, { ides: ['all'] });
+      assert.ok(fs.existsSync(path.join(allAiDir, '.opencode', 'skills', 'mate-ai-redteam', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(allAiDir, '.agents', 'skills', 'mate-ai-redteam', 'SKILL.md')));
+
+      // 6. Standalone setup-ai defaults include OpenCode (peer parity)
+      setupAiQualityPack(defaultAiDir);
+      assert.ok(
+        fs.existsSync(path.join(defaultAiDir, '.opencode', 'skills', 'mate-ai-dataset', 'SKILL.md'))
+      );
+
+      // 7. CLI: install --ide opencode routes end-to-end
+      const cliRes = spawnSync(
+        process.execPath,
+        [
+          CLI_BIN,
+          'install',
+          '--yes',
+          '--dir',
+          cliDir,
+          '--ide',
+          'opencode',
+          '--mode',
+          'skills-only',
+          '--no-starter',
+          '--container',
+          'none',
+        ],
+        { encoding: 'utf8' }
+      );
+      assert.equal(cliRes.status, 0, cliRes.stderr || cliRes.stdout);
+      assert.ok(fs.existsSync(path.join(cliDir, '.opencode', 'skills', 'mate-core', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(cliDir, '.opencode', 'commands', 'mate-flow-triage.md')));
+
+      // 8. Frontmatter-less sources still produce a valid command header (fallback description)
+      const fallbackSrcDir = path.join(cmdOnlyDir, 'fallback-probe');
+      fs.mkdirSync(fallbackSrcDir, { recursive: true });
+      const fallbackSrc = path.join(fallbackSrcDir, 'SKILL.md');
+      fs.writeFileSync(fallbackSrc, '# Heading\n\nBody text.\n');
+      const fallbackDest = path.join(cmdOnlyDir, 'fallback-probe.md');
+      writeOpenCodeCommand(fallbackSrc, fallbackDest);
+      const fallbackRaw = fs.readFileSync(fallbackDest, 'utf8');
+      assert.equal(fallbackRaw.split('\n')[1], 'description: >-');
+      assert.match(fallbackRaw, /M\.A\.T\.E\. Method \(fallback-probe\) instructions/);
+      assert.ok(fallbackRaw.includes('# Heading'));
+
+      // 8b. OpenCode coexists with another selected IDE
+      installMate({
+        targetDir: multiDir,
+        mode: 'skills-only',
+        ides: ['claude', 'opencode'],
+        includeStarterFiles: false,
+      });
+      assert.ok(fs.existsSync(path.join(multiDir, '.claude', 'skills', 'mate-core', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(multiDir, '.opencode', 'skills', 'mate-core', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(multiDir, '.opencode', 'commands', 'mate-core.md')));
+
+      // 9. CLI: install --with-ai-evals forwards the selected IDE into the AI pack
+      const cliAiRes = spawnSync(
+        process.execPath,
+        [
+          CLI_BIN,
+          'install',
+          '--yes',
+          '--dir',
+          cliAiDir,
+          '--ide',
+          'opencode',
+          '--with-ai-evals',
+          '--mode',
+          'skills-only',
+          '--no-starter',
+          '--container',
+          'none',
+        ],
+        { encoding: 'utf8' }
+      );
+      assert.equal(cliAiRes.status, 0, cliAiRes.stderr || cliAiRes.stdout);
+      assert.ok(fs.existsSync(path.join(cliAiDir, '.opencode', 'skills', 'mate-ai-dataset', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(cliAiDir, '.opencode', 'commands', 'mate-flow-ai-agent.md')));
+      assert.equal(fs.existsSync(path.join(cliAiDir, '.claude')), false);
+
+      // 10. CLI: 'install --yes' without --ide follows the default fallback,
+      // which now includes OpenCode (Codex parity)
+      const cliDefaultRes = spawnSync(
+        process.execPath,
+        [
+          CLI_BIN,
+          'install',
+          '--yes',
+          '--dir',
+          cliDefaultDir,
+          '--mode',
+          'skills-only',
+          '--no-starter',
+          '--container',
+          'none',
+        ],
+        { encoding: 'utf8' }
+      );
+      assert.equal(cliDefaultRes.status, 0, cliDefaultRes.stderr || cliDefaultRes.stdout);
+      assert.ok(fs.existsSync(path.join(cliDefaultDir, '.opencode', 'skills', 'mate-core', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(cliDefaultDir, '.agents', 'skills', 'mate-core', 'SKILL.md')));
+      assert.ok(fs.existsSync(path.join(cliDefaultDir, '.claude', 'skills', 'mate-core', 'SKILL.md')));
+    } finally {
+      fs.rmSync(ocDir, { recursive: true, force: true });
+      fs.rmSync(defaultDir, { recursive: true, force: true });
+      fs.rmSync(aiDir, { recursive: true, force: true });
+      fs.rmSync(defaultAiDir, { recursive: true, force: true });
+      fs.rmSync(cliDir, { recursive: true, force: true });
+      fs.rmSync(cmdOnlyDir, { recursive: true, force: true });
+      fs.rmSync(allDir, { recursive: true, force: true });
+      fs.rmSync(allAiDir, { recursive: true, force: true });
+      fs.rmSync(multiDir, { recursive: true, force: true });
+      fs.rmSync(cliAiDir, { recursive: true, force: true });
+      fs.rmSync(cliDefaultDir, { recursive: true, force: true });
     }
   });
 });

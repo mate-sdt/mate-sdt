@@ -178,7 +178,7 @@ const PROCEDURAL_PLAYBOOK_TEMPLATE = [
   '# 🛠️ Procedural Playbooks (Repo-Specific "Knowing How")',
   '',
   '> Canonical, framework-agnostic procedural memory for this repository. Any AI assistant (Antigravity, Claude Code,',
-  '> Cursor, Windsurf, Copilot) can read and patch this file. Keep each playbook short, dated, anonymized (no tenant secrets),',
+  '> Cursor, Windsurf, Copilot, OpenCode) can read and patch this file. Keep each playbook short, dated, anonymized (no tenant secrets),',
   '> and provenance-tagged. Patch flawed steps in place and prune outdated procedures online — do not append contradictions.',
   '',
   '## Auth State Save (storageState)',

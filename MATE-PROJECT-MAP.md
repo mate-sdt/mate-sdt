@@ -21,7 +21,7 @@ This Living Architecture Map indexes the **`mate-sdt`** repository itself (`< 3,
 | **Harness Gate** | `src/cli/harness.js` | `analyzeContextEngineering`, 5-Gate Verification Loop (`GATE-01`..`GATE-05`), and `runHarnessLoop` (`--loop`) |
 | **Garbage Collector** | `src/cli/gc.js` | `runGarbageCollection` (`npx mate-sdt gc`), `blockDestructiveCommands`, `docs/QUALITY_SCORE.md`, `.mate/exec-plans/` |
 | **Self-Healing Engine** | `src/cli/heal.js` | `compressErrorTrace` (`<error_digest> <= 400t`), surgical spec/code slice, 5-Class Heal vs. Quarantine (`npx mate-sdt heal`) |
-| **Multi-IDE Installer** | `src/cli/installer.js` | Scaffolds Antigravity, Claude Code, Cursor, Windsurf, Copilot, Codex, `AGENTS.md`, `MATE-PROJECT-MAP.md`, and AI Quality Pack |
+| **Multi-IDE Installer** | `src/cli/installer.js` | Scaffolds Antigravity, Claude Code, Cursor, Windsurf, Copilot, Codex, OpenCode, `AGENTS.md`, `MATE-PROJECT-MAP.md`, and AI Quality Pack |
 | **Spec Linter** | `src/cli/validator.js` | Validates `specs/*.mate-spec.md` with Remediation-Injecting `[SELF-CORRECTION][GATE-02]` errors |
 | **Health Auditor** | `src/cli/auditor.js` | Forward-Only 6-Layer Dependency Analyzer, Taste Invariants (`<= 300` lines), `MATE-ANTI-01..08`, `[SELF-CORRECTION][GATE-04]` |
 | **Terminal UI** | `src/cli/ui.js` | ANSI colors, banners, and spinners |
@@ -38,7 +38,7 @@ This Living Architecture Map indexes the **`mate-sdt`** repository itself (`< 3,
 
 ## 4. Non-Negotiable Guardrails
 - Never add third-party runtime dependencies to `package.json`.
-- Multi-IDE Synchronization Invariant: Any change to rules, skills, or templates in `src/cli/installer.js` MUST stay synchronized across all IDE targets (Cursor, Windsurf, Claude, Copilot, Antigravity, and Universal AGENTS.md).
+- Multi-IDE Synchronization Invariant: Any change to rules, skills, or templates in `src/cli/installer.js` MUST stay synchronized across all IDE targets (Cursor, Windsurf, Claude, Copilot, Antigravity, OpenCode, and Universal AGENTS.md).
 - Consumer Separation Invariant: Consumer rules (POM, 6 layers, 4-quadrant test cases, `.mate/exec-plans/`) belong in `installer.js` and target project templates; keep `mate-sdt` framework clean of application-specific artifacts.
 - Keep `bin/mate-sdt.js` in **LF** line endings.
 - Always run `npm run build` and `npm test` after code changes.

@@ -17,6 +17,7 @@ const {
   normalizeIdeName,
   writeFileIfMissing,
   installAntigravity,
+  installOpenCode,
   installClaudeCode,
   installCursor,
   installWindsurf,
@@ -501,6 +502,9 @@ function installMate(options = {}) {
   if (ides.includes('antigravity') || ides.includes('all')) {
     ideFiles.push(...installAntigravity(targetDir));
   }
+  if (ides.includes('opencode') || ides.includes('all')) {
+    ideFiles.push(...installOpenCode(targetDir));
+  }
   if (ides.includes('claude') || ides.includes('all')) {
     ideFiles.push(...installClaudeCode(targetDir));
   }
@@ -558,6 +562,9 @@ function checkStatus(targetDir = '.') {
   const hasAntigravitySkills = fs.existsSync(
     path.join(resolved, '.agents', 'skills', 'mate-core', 'SKILL.md')
   );
+  const hasOpenCodeSkills =
+    fs.existsSync(path.join(resolved, '.opencode', 'skills', 'mate-core', 'SKILL.md')) ||
+    fs.existsSync(path.join(resolved, '.opencode', 'commands', 'mate-core.md'));
   const hasClaudeCommands =
     fs.existsSync(path.join(resolved, '.claude', 'commands', 'mate-core.md')) ||
     fs.existsSync(path.join(resolved, '.claude', 'skills', 'mate-core', 'SKILL.md'));
@@ -660,6 +667,7 @@ function checkStatus(targetDir = '.') {
     hasProjectMap,
     hasSpecsDir,
     hasAntigravitySkills,
+    hasOpenCodeSkills,
     hasClaudeCommands,
     hasCursorRules,
     hasWindsurfRules,
@@ -696,7 +704,12 @@ function detectExistingMate(targetDir = '.') {
     fs.existsSync(path.join(resolved, '.windsurf', 'rules', 'mate-sdt.md'));
   const hasCopilot = fs.existsSync(path.join(resolved, '.github', 'copilot-instructions.md'));
   const hasCodex = fs.existsSync(path.join(resolved, 'AGENTS.md'));
-  const hasAiPack = fs.existsSync(path.join(resolved, '.agents', 'skills', 'mate-ai-dataset', 'SKILL.md'));
+  const hasOpenCode =
+    fs.existsSync(path.join(resolved, '.opencode', 'skills', 'mate-core', 'SKILL.md')) ||
+    fs.existsSync(path.join(resolved, '.opencode', 'commands', 'mate-core.md'));
+  const hasAiPack =
+    fs.existsSync(path.join(resolved, '.agents', 'skills', 'mate-ai-dataset', 'SKILL.md')) ||
+    fs.existsSync(path.join(resolved, '.opencode', 'skills', 'mate-ai-dataset', 'SKILL.md'));
 
   const detectedIdes = [];
   if (hasAntigravity) detectedIdes.push('antigravity');
@@ -705,26 +718,30 @@ function detectExistingMate(targetDir = '.') {
   if (hasWindsurf) detectedIdes.push('windsurf');
   if (hasCopilot) detectedIdes.push('copilot');
   if (hasCodex) detectedIdes.push('codex');
+  if (hasOpenCode) detectedIdes.push('opencode');
 
   const isInstalled = hasProjectMap || hasSpecs || detectedIdes.length > 0;
 
-  let installedSkillsCount = 0;
-  const antigravitySkillsDir = path.join(resolved, '.agents', 'skills');
-  if (fs.existsSync(antigravitySkillsDir)) {
+  const countMateSkillDirs = (dir) => {
+    if (!fs.existsSync(dir)) return 0;
     try {
-      const items = fs.readdirSync(antigravitySkillsDir, { withFileTypes: true });
-      installedSkillsCount = items.filter((i) => i.isDirectory() && i.name.startsWith('mate-')).length;
+      const items = fs.readdirSync(dir, { withFileTypes: true });
+      return items.filter((i) => i.isDirectory() && i.name.startsWith('mate-')).length;
     } catch {
-      installedSkillsCount = 0;
+      return 0;
     }
-  }
+  };
+  const installedSkillsCount = Math.max(
+    countMateSkillDirs(path.join(resolved, '.agents', 'skills')),
+    countMateSkillDirs(path.join(resolved, '.opencode', 'skills'))
+  );
 
   return {
     isInstalled,
     hasProjectMap,
     hasSpecs,
     hasAiPack,
-    detectedIdes: detectedIdes.length > 0 ? detectedIdes : ['antigravity', 'claude', 'cursor', 'windsurf', 'copilot', 'codex'],
+    detectedIdes: detectedIdes.length > 0 ? detectedIdes : ['antigravity', 'claude', 'cursor', 'windsurf', 'copilot', 'codex', 'opencode'],
     installedSkillsCount,
   };
 }

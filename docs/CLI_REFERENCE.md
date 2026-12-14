@@ -32,8 +32,9 @@ npx mate-sdt install [options]
 **Options:**
 *   `-y, --yes`: Skip interactive prompts and use defaults.
 *   `--mode <standalone-qa|greenfield|brownfield|skills-only>`: Specify lifecycle mode.
-*   `--ide <list>`: Comma-separated list of IDEs (`antigravity` [aliases: `antigravity-ide`, `antigravity-cli`, `agy`], `claude` [alias: `claude-code`], `cursor`, `windsurf` [alias: `cascade`], `copilot` [alias: `github-copilot`], `codex` [aliases: `openai-codex`, `universal`, `agents`], or `all`).
+*   `--ide <list>`: Comma-separated list of IDEs (`antigravity` [aliases: `antigravity-ide`, `antigravity-cli`, `agy`], `claude` [alias: `claude-code`], `cursor`, `windsurf` [alias: `cascade`], `copilot` [alias: `github-copilot`], `codex` [aliases: `openai-codex`, `universal`, `agents`], `opencode`, or `all`).
     *   *Google Antigravity Note:* Installs skills into `.agents/skills/<name>/SKILL.md` and installs all E2E workflows as first-class skills into `.agents/skills/<workflow>/SKILL.md`, enabling native slash commands (e.g., `/mate-flow-user-story`, `/mate-flow-triage`, `/mate-flow-zero-to-one`) in both Antigravity IDE and the `agy` CLI (with legacy fallback preserved in `.agent/workflows/mate/`).
+    *   *OpenCode Note:* Installs Agent Skills into `.opencode/skills/<name>/SKILL.md` and slash commands into `.opencode/commands/<name>.md` (e.g., `/mate-flow-user-story`, `/mate-core`, `/mate-help`). OpenCode discovers both natively alongside the universal `AGENTS.md`, so no `opencode.json` configuration file is required. OpenCode is part of the default install targets (`--yes` without `--ide`), matching the other agents.
 *   `--dir <path>`: Target directory (defaults to `.`).
 *   `--container <podman|docker|none>` (or `--runtime`): Select container runner runtime for k6 performance and load testing (`podman` [recommended], `docker`, or `none` [native host]).
 *   `--with-playwright-cli`: Automatically install `@playwright/cli@latest` and `@playwright/test@latest` via npm.

@@ -25,6 +25,7 @@ const REQUIRED_FILES = [
   'src/cli/heal.js',
   'src/cli/installer.js',
   'src/cli/ide-scaffold.js',
+  'src/cli/ide-formats.js',
   'src/cli/generators.js',
   'src/cli/containers.js',
   'src/cli/ai-pack.js',

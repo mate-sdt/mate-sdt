@@ -9,7 +9,7 @@ description: >-
 This workflow orchestrates the complete daily engineering loop for a Quality Engineer working with a **User Story, Ticket, or Requirement Document** across 7 synergistic M.A.T.E. skills.
 
 > ⚡ **Parallel Sub-Agent Execution (`[PARALLEL_SUBAGENT_ELIGIBLE]`):**  
-> If the host environment supports sub-agents (`invoke_subagent` in Antigravity, `Agent` in Claude Code), **Step 2 (Spec & Test Case Design)** and **Step 3 (Live Playwright Reconnaissance)** can be dispatched concurrently to isolated sub-agents. The primary cockpit thread receives only the synthesized `.page.ts` and `TC-*.md` paths without burning context tokens on raw DOM dumps. See [`docs/SUBAGENTS_AND_PARALLEL_EXECUTION.md`](../docs/SUBAGENTS_AND_PARALLEL_EXECUTION.md).
+> If the host environment supports sub-agents (`invoke_subagent` in Antigravity, `Agent` in Claude Code, `subagent` in OpenCode), **Step 2 (Spec & Test Case Design)** and **Step 3 (Live Playwright Reconnaissance)** can be dispatched concurrently to isolated sub-agents. The primary cockpit thread receives only the synthesized `.page.ts` and `TC-*.md` paths without burning context tokens on raw DOM dumps. See [`docs/SUBAGENTS_AND_PARALLEL_EXECUTION.md`](../docs/SUBAGENTS_AND_PARALLEL_EXECUTION.md).
 
 ```mermaid
 flowchart LR

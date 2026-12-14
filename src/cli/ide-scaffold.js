@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { writeOpenCodeCommand } = require('./ide-formats');
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..');
 
@@ -65,6 +66,9 @@ function normalizeIdeName(raw) {
   const s = String(raw || '').trim().toLowerCase();
   if (['antigravity', 'antigravity-ide', 'antigravity-cli', 'agy', 'gemini'].includes(s)) {
     return 'antigravity';
+  }
+  if (s === 'opencode') {
+    return 'opencode';
   }
   if (['claude', 'claude-code', 'claudecode'].includes(s)) {
     return 'claude';
@@ -144,6 +148,41 @@ function installAntigravity(targetDir) {
     fs.writeFileSync(agentConfigPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
   }
   installed.push('.agent/skills.json');
+
+  return installed;
+}
+
+/**
+ * Installs M.A.T.E. skills, workflows, and slash commands for OpenCode (opencode.ai).
+ * OpenCode discovers .opencode/skills/<id>/SKILL.md natively and .opencode/commands/<name>.md as /commands.
+ */
+function installOpenCode(targetDir) {
+  const skillsDestRoot = path.join(targetDir, '.opencode', 'skills');
+  const commandsDir = path.join(targetDir, '.opencode', 'commands');
+  fs.mkdirSync(skillsDestRoot, { recursive: true });
+  fs.mkdirSync(commandsDir, { recursive: true });
+  const installed = [];
+
+  for (const skillName of SKILL_NAMES) {
+    const srcSkillDir = path.join(PACKAGE_ROOT, 'skills', skillName);
+    const srcSkillMd = path.join(srcSkillDir, 'SKILL.md');
+    if (!fs.existsSync(srcSkillMd)) continue;
+    copyDirRecursive(srcSkillDir, path.join(skillsDestRoot, skillName));
+    installed.push(`.opencode/skills/${skillName}`);
+    writeOpenCodeCommand(srcSkillMd, path.join(commandsDir, `${skillName}.md`));
+    installed.push(`.opencode/commands/${skillName}.md`);
+  }
+
+  for (const wfName of WORKFLOW_NAMES) {
+    const wfSrc = path.join(PACKAGE_ROOT, 'workflows', `${wfName}.md`);
+    if (!fs.existsSync(wfSrc)) continue;
+    const destSkillDir = path.join(skillsDestRoot, wfName);
+    fs.mkdirSync(destSkillDir, { recursive: true });
+    fs.copyFileSync(wfSrc, path.join(destSkillDir, 'SKILL.md'));
+    installed.push(`.opencode/skills/${wfName}`);
+    writeOpenCodeCommand(wfSrc, path.join(commandsDir, `${wfName}.md`));
+    installed.push(`.opencode/commands/${wfName}.md`);
+  }
 
   return installed;
 }
@@ -535,6 +574,7 @@ module.exports = {
   writeFileIfMissing,
   normalizeIdeName,
   installAntigravity,
+  installOpenCode,
   installClaudeCode,
   installCursor,
   installWindsurf,

@@ -103,7 +103,7 @@ npx mate-sdt gate --json
 
 ## 3. Sessions vs. Memory Architecture (May 2026 Standard)
 
-`mate-sdt` separates ephemeral execution state from canonical long-term memory so heterogeneous AI runtimes (`Antigravity`, `Claude Code`, `Cursor`, `Windsurf`, `GitHub Copilot`, `Codex`) share one deterministic, framework-agnostic substrate:
+`mate-sdt` separates ephemeral execution state from canonical long-term memory so heterogeneous AI runtimes (`Antigravity`, `Claude Code`, `Cursor`, `Windsurf`, `GitHub Copilot`, `Codex`, `OpenCode`) share one deterministic, framework-agnostic substrate:
 
 1. **Session Workbench (`.mate/sessions/<flow-id>.json`, `.mate/scratchpad-<module>.md`, `.mate/handoffs/*.json`, `.mate/harness-state.json`):**
    - Stores chronological events, active workflow stage, and the last $K=5$ raw findings.

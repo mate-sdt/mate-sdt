@@ -277,7 +277,7 @@ function printHelp() {
   console.log(color('  INSTALL OPTIONS:', COLORS.bold, COLORS.cyan));
   console.log('    -y, --yes                Accept defaults without interactive prompts');
   console.log('    --mode <mode>            Project mode: greenfield | brownfield | skills-only');
-  console.log('    --ide <list>             Target IDEs: antigravity,claude,cursor,windsurf,copilot,codex,all');
+  console.log('    --ide <list>             Target IDEs: antigravity,claude,cursor,windsurf,copilot,codex,opencode,all');
   console.log('    --dir <path>             Target project directory (default: current directory)');
   console.log('    --container <runtime>    Container sandbox runtime: podman | docker | none (default: podman)');
   console.log('    --with-playwright-cli    Install @playwright/cli & @playwright/test via npm');
@@ -338,8 +338,9 @@ async function handleInstall(flags) {
               { label: 'Windsurf (.windsurf/rules/*.md + .windsurf/workflows)', value: 'windsurf' },
               { label: 'GitHub Copilot (.github/copilot-instructions.md + .github/prompts)', value: 'copilot' },
               { label: 'OpenAI Codex CLI & Universal Agents (AGENTS.md)', value: 'codex' },
+              { label: 'OpenCode (.opencode/skills + .opencode/commands + AGENTS.md)', value: 'opencode' },
             ],
-            existing.detectedIdes.map((id) => ['antigravity', 'claude', 'cursor', 'windsurf', 'copilot', 'codex'].indexOf(id)).filter((i) => i >= 0)
+            existing.detectedIdes.map((id) => ['antigravity', 'claude', 'cursor', 'windsurf', 'copilot', 'codex', 'opencode'].indexOf(id)).filter((i) => i >= 0)
           );
 
           if (!existing.hasAiPack) {
@@ -396,8 +397,9 @@ async function handleInstall(flags) {
             { label: 'Windsurf (.windsurf/rules/*.md + .windsurf/workflows)', value: 'windsurf' },
             { label: 'GitHub Copilot (.github/copilot-instructions.md + .github/prompts)', value: 'copilot' },
             { label: 'OpenAI Codex CLI & Universal Agents (AGENTS.md)', value: 'codex' },
+            { label: 'OpenCode (.opencode/skills + .opencode/commands + AGENTS.md)', value: 'opencode' },
           ],
-          [0, 1, 2, 5]
+          [0, 1, 2, 5, 6]
         );
 
         if (mode !== 'skills-only') {
@@ -1083,6 +1085,7 @@ function handleStatus(flags) {
   console.log(`  • Living Architecture Map (MATE-PROJECT-MAP.md): ${checkMark(status.hasProjectMap)}`);
   console.log(`  • Specifications Directory (specs/):             ${checkMark(status.hasSpecsDir)}`);
   console.log(`  • Antigravity Skills (.agents/skills/mate-*):    ${checkMark(status.hasAntigravitySkills)}`);
+  console.log(`  • OpenCode Skills/Commands (.opencode/):         ${checkMark(status.hasOpenCodeSkills)}`);
   console.log(`  • Claude Code Skills/Commands (.claude/):        ${checkMark(status.hasClaudeCommands)}`);
   console.log(`  • Cursor Rules (.cursor/rules/):                 ${checkMark(status.hasCursorRules)}`);
   console.log(`  • Windsurf Rules (.windsurf/rules/):             ${checkMark(status.hasWindsurfRules)}`);

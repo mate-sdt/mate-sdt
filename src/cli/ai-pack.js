@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { copyDirRecursive, writeFileIfMissing, normalizeIdeName } = require('./ide-scaffold');
+const { writeOpenCodeCommand } = require('./ide-formats');
 
 const PACKAGE_ROOT = path.resolve(__dirname, '..', '..');
 
@@ -73,7 +74,7 @@ function generateAiDataset(moduleName = 'agent', targetDir = '.') {
  */
 function setupAiQualityPack(targetDir = '.', options = {}, ensureGitignoreFn = null) {
   const resolved = path.resolve(targetDir);
-  const rawIdes = options.ides || ['antigravity', 'claude', 'cursor', 'windsurf', 'copilot'];
+  const rawIdes = options.ides || ['antigravity', 'claude', 'cursor', 'windsurf', 'copilot', 'opencode'];
   const ides = rawIdes.map(normalizeIdeName);
   const created = [];
 
@@ -217,6 +218,34 @@ function setupAiQualityPack(targetDir = '.', options = {}, ensureGitignoreFn = n
         const body = fs.readFileSync(wfSrc, 'utf8').replace(/^---[\s\S]*?---\r?\n/, '').trim();
         fs.writeFileSync(path.join(promptsDir, `${wf}.prompt.md`), body + '\n', 'utf8');
         created.push(`.github/prompts/${wf}.prompt.md`);
+      }
+    }
+  }
+
+  if (ides.includes('opencode') || ides.includes('all')) {
+    const skillsDestRoot = path.join(resolved, '.opencode', 'skills');
+    const commandsDir = path.join(resolved, '.opencode', 'commands');
+    fs.mkdirSync(skillsDestRoot, { recursive: true });
+    fs.mkdirSync(commandsDir, { recursive: true });
+    for (const sName of AI_SKILL_NAMES) {
+      const srcDir = path.join(PACKAGE_ROOT, 'skills', sName);
+      const srcMd = path.join(srcDir, 'SKILL.md');
+      if (fs.existsSync(srcMd)) {
+        copyDirRecursive(srcDir, path.join(skillsDestRoot, sName));
+        created.push(`.opencode/skills/${sName}`);
+        writeOpenCodeCommand(srcMd, path.join(commandsDir, `${sName}.md`));
+        created.push(`.opencode/commands/${sName}.md`);
+      }
+    }
+    for (const wf of AI_WORKFLOW_NAMES) {
+      const wfSrc = path.join(PACKAGE_ROOT, 'workflows', `${wf}.md`);
+      if (fs.existsSync(wfSrc)) {
+        const destSkillDir = path.join(skillsDestRoot, wf);
+        fs.mkdirSync(destSkillDir, { recursive: true });
+        fs.copyFileSync(wfSrc, path.join(destSkillDir, 'SKILL.md'));
+        created.push(`.opencode/skills/${wf}`);
+        writeOpenCodeCommand(wfSrc, path.join(commandsDir, `${wf}.md`));
+        created.push(`.opencode/commands/${wf}.md`);
       }
     }
   }
